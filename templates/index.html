@@ -1,0 +1,456 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CAPS-AI NEWS</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0b0f19; color: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; min-height: 100vh; }
+    .wrap { max-width: 680px; margin: 0 auto; padding: 0 16px; }
+    .top-bar { background: rgba(11, 15, 25, 0.96); border-bottom: 1px solid #1e293b; position: sticky; top: 0; z-index: 100; padding: 14px 0; margin-bottom: 20px; }
+    .header-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .caps-logo { font-family: Georgia, "Times New Roman", serif; font-weight: 900; font-style: italic; font-size: 1.7rem; letter-spacing: 0.6px; color: #facc15; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+    .header-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .search-input { background: #131b2e; border: 1px solid #2d3a59; color: #f8fafc; border-radius: 50px; padding: 9px 15px; font-size: 0.85rem; outline: none; width: 175px; }
+    .search-input:focus { border-color: #facc15; }
+    .btn-category { background: #facc15; color: #090d16; border: none; border-radius: 50px; padding: 9px 18px; font-size: 0.9rem; font-weight: 800; cursor: pointer; }
+    .btn-category:hover { background: #fde047; }
+    .story-card { background: #131b2e; border: 1px solid #24314d; border-radius: 18px; overflow: hidden; margin-bottom: 20px; cursor: pointer; transition: border-color 0.2s ease, transform 0.2s ease; }
+    .story-card:hover { border-color: #facc15; transform: translateY(-2px); }
+    .img-box { position: relative; width: 100%; height: 280px; background: #0d1322; }
+    .img-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .age-badge { position: absolute; top: 12px; right: 12px; background: rgba(9, 13, 22, 0.88); color: #f8fafc; font-size: 0.74rem; font-weight: 600; padding: 5px 12px; border-radius: 50px; border: 1px solid rgba(255,255,255,0.15); }
+    .card-body { padding: 18px 20px; }
+    .headline-text { font-size: 1.24rem; font-weight: 800; line-height: 1.4; color: #ffffff; margin-bottom: 8px; }
+    .pub-time { font-size: 0.76rem; color: #94a3b8; margin-bottom: 14px; }
+    .card-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .btn-ai { background: rgba(250, 204, 21, 0.14); border: 1px solid rgba(250, 204, 21, 0.5); color: #facc15; border-radius: 50px; padding: 8px 18px; font-size: 0.84rem; font-weight: 700; display: inline-block; }
+    .story-card:hover .btn-ai { background: #facc15; color: #090d16; }
+    .btn-bookmark { background: #1a243b; border: 1px solid #2d3c5e; color: #cbd5e1; border-radius: 50px; padding: 7px 14px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+    .btn-bookmark.saved, .btn-bookmark:hover { border-color: #facc15; color: #facc15; }
+    .ai-drawer { display: none; background: #0b0f19; border: 1px solid #2b3a59; border-left: 4px solid #facc15; border-radius: 14px; padding: 16px; margin-top: 16px; cursor: default; }
+    .ai-drawer.open { display: block; }
+    .drawer-top { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid #1e293b; font-size: 0.8rem; }
+    .btn-speak { background: #1a243b; color: #facc15; border: 1px solid #334155; border-radius: 50px; padding: 4px 13px; font-size: 0.76rem; font-weight: 700; cursor: pointer; }
+    .bullets { padding-left: 18px; margin-bottom: 12px; color: #e2e8f0; font-size: 0.94rem; line-height: 1.62; }
+    .bullets li { margin-bottom: 8px; }
+    .drawer-foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding-top: 10px; border-top: 1px solid #1e293b; font-size: 0.75rem; color: #94a3b8; }
+    .ref-link { color: #38bdf8; font-weight: 700; text-decoration: none; }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(5, 8, 15, 0.82); display: none; align-items: center; justify-content: center; z-index: 999; padding: 16px; }
+    .modal-overlay.show { display: flex; }
+    .modal-panel { background: #131b2e; border: 1.5px solid #2e3f63; border-radius: 20px; padding: 24px; width: 100%; max-width: 420px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .close-btn { background: #1e293b; border: none; color: #fff; width: 32px; height: 32px; border-radius: 50%; font-size: 1rem; cursor: pointer; }
+    .cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .cat-option { background: #1a243b; border: 1px solid #2d3c5e; color: #f8fafc; border-radius: 12px; padding: 14px 10px; font-weight: 700; font-size: 0.94rem; cursor: pointer; }
+    .cat-option:hover, .cat-option.active { background: #facc15; color: #090d16; border-color: #facc15; }
+    .cat-option.disabled-cat { opacity: 0.42; cursor: not-allowed; pointer-events: none; border-style: dashed; }
+  </style>
+</head>
+<body data-cat="{{ selected_category }}"><div id="read-progress" style="position:fixed;top:0;left:0;height:3px;width:0%;background:#facc15;z-index:9999;transition:width 0.1s;"></div>
+
+<header class="top-bar">
+  <div class="wrap header-row">
+    <div class="caps-logo" id="brand-home">
+      <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
+        <rect x="1.5" y="1.5" width="61" height="61" rx="14" fill="#1e293b" stroke="#38bdf8" stroke-width="3"/>
+        <path d="M40 21H25C21.7 21 19 23.7 19 27V37C19 40.3 21.7 43 25 43H40" stroke="#38bdf8" stroke-width="6.5" stroke-linecap="round"/>
+        <circle cx="44" cy="32" r="5" fill="#facc15"/>
+      </svg>
+      <span>CAPS-AI NEWS</span>
+    </div>
+    <div class="header-controls">
+      <input type="text" class="search-input" id="quick-search" placeholder="Search headlines...">
+      <button type="button" class="btn-category" id="open-cat-btn">&#9776; <span id="active-cat-text">Top Stories</span> &#9662;</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" style="padding-bottom: 40px;">
+  <div id="feed-container"></div>
+</main>
+
+<div id="cat-modal" class="modal-overlay">
+  <div class="modal-panel">
+    <div class="modal-head">
+      <h3 style="font-size: 1.15rem;">Select News Category</h3>
+      <button type="button" class="close-btn" id="close-cat-btn">&#10005;</button>
+    </div>
+    <div class="cat-grid">
+      {% set official_names = {"top": "Top Stories", "local": "Telangana", "technology": "Science & Tech", "business": "Business & Markets", "sports": "Sports", "movies": "Entertainment"} %}
+      {% for cat in categories %}
+      <button type="button" class="cat-option {% if selected_category == cat %}active{% endif %}" data-cat="{{ cat }}">
+        {{ official_names.get(cat, cat.title()) }}
+      </button>
+      {% endfor %}
+      <button type="button" class="cat-option" data-cat="saved">&#128278; Saved (<span id="saved-count">0</span>)</button>
+    </div>
+  </div>
+</div>
+
+<template id="card-tpl">
+  <article class="story-card">
+    <div class="img-box">
+      <img class="t-img" src="" alt="News">
+      <span class="age-badge t-age"></span>
+    </div>
+    <div class="card-body">
+      <div class="headline-text t-title"></div>
+      <div class="pub-time t-time"></div>
+      <div class="card-actions">
+        <span class="btn-ai t-btn">Read AI Short News</span>
+        <button type="button" class="btn-bookmark t-bm">&#128278; Save</button>
+      </div>
+      <div class="ai-drawer t-drawer"></div>
+    </div>
+  </article>
+</template>
+<script>
+  var currentCategory = document.body.getAttribute("data-cat") || "top";
+  var feedEl = document.getElementById("feed-container");
+  var modalEl = document.getElementById("cat-modal");
+  var activeCatText = document.getElementById("active-cat-text");
+  var searchEl = document.getElementById("quick-search");
+  var cardTpl = document.getElementById("card-tpl");
+  var SAVED_KEY = "caps_ai_saved_briefs";
+
+  function getSavedMap() { try { return JSON.parse(localStorage.getItem(SAVED_KEY) || "{}"); } catch (e) { return {}; } }
+  function setSavedMap(map) { localStorage.setItem(SAVED_KEY, JSON.stringify(map)); window.addEventListener("scroll", function() { var h = document.documentElement; var pct = (h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight)) * 100; document.getElementById("read-progress").style.width = pct + "%"; });
+  function refreshCategoryAvailability() {
+    var officialLabels = { top: "Top Stories", local: "Telangana", technology: "Science & Tech", business: "Business & Markets", sports: "Sports", movies: "Entertainment" };
+    document.querySelectorAll(".cat-option").forEach(function(btn) {
+      var cat = btn.getAttribute("data-cat");
+      if (!cat || cat === "saved") return;
+      fetch("/api/headlines?category=" + encodeURIComponent(cat) + "&_t=" + Date.now())
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          var count = (data.headlines || new Array()).length;
+          var baseName = officialLabels[cat] || cat;
+          if (count === 0) {
+            btn.classList.add("disabled-cat");
+            btn.textContent = baseName + " (Syncing...)";
+          } else {
+            btn.classList.remove("disabled-cat");
+            btn.textContent = baseName + " (" + count + ")";
+          }
+        })
+        .catch(function() {});
+    });
+  }
+
+  refreshCategoryAvailability();
+  setInterval(refreshCategoryAvailability, 10000);
+  updateSavedCounter(); }
+  function updateSavedCounter() { var el = document.getElementById("saved-count"); if (el) el.textContent = Object.keys(getSavedMap()).length; }
+
+  document.getElementById("open-cat-btn").onclick = function() { window.addEventListener("scroll", function() { var h = document.documentElement; var pct = (h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight)) * 100; document.getElementById("read-progress").style.width = pct + "%"; });
+  function refreshCategoryAvailability() {
+    var officialLabels = { top: "Top Stories", local: "Telangana", technology: "Science & Tech", business: "Business & Markets", sports: "Sports", movies: "Entertainment" };
+    document.querySelectorAll(".cat-option").forEach(function(btn) {
+      var cat = btn.getAttribute("data-cat");
+      if (!cat || cat === "saved") return;
+      fetch("/api/headlines?category=" + encodeURIComponent(cat) + "&_t=" + Date.now())
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          var count = (data.headlines || new Array()).length;
+          var baseName = officialLabels[cat] || cat;
+          if (count === 0) {
+            btn.classList.add("disabled-cat");
+            btn.textContent = baseName + " (Syncing...)";
+          } else {
+            btn.classList.remove("disabled-cat");
+            btn.textContent = baseName + " (" + count + ")";
+          }
+        })
+        .catch(function() {});
+    });
+  }
+
+  refreshCategoryAvailability();
+  setInterval(refreshCategoryAvailability, 10000);
+  updateSavedCounter(); modalEl.classList.add("show"); };
+  document.getElementById("close-cat-btn").onclick = function() { modalEl.classList.remove("show"); };
+  modalEl.onclick = function(e) { if (e.target === modalEl) modalEl.classList.remove("show"); };
+  document.getElementById("brand-home").onclick = function() { selectCategory("top"); };
+
+  document.querySelectorAll(".cat-option").forEach(function(btn) {
+    btn.onclick = function() { modalEl.classList.remove("show"); selectCategory(btn.getAttribute("data-cat")); };
+  });
+
+  var searchTimer = null;
+  searchEl.oninput = function() {
+    clearTimeout(searchTimer);
+    var q = searchEl.value.trim();
+    if (!q) { loadHeadlines(currentCategory); return; }
+    searchTimer = setTimeout(function() {
+      feedEl.textContent = "Searching across all categories...";
+      fetch("/api/search?q=" + encodeURIComponent(q) + "&_t=" + Date.now())
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          feedEl.textContent = "";
+          var list = data.headlines || new Array();
+          if (list.length === 0) { feedEl.textContent = "No matching headlines found."; return; }
+          list.forEach(function(item) { feedEl.appendChild(buildStoryCard(item)); });
+        });
+    }, 200);
+  };
+
+  function formatAge(ts) {
+    var sec = Math.max(0, Math.floor(Date.now() / 1000) - Math.floor(ts));
+    if (sec < 60) return sec + "s ago";
+    var min = Math.floor(sec / 60);
+    if (min < 60) return min + "m " + (sec % 60) + "s ago";
+    return Math.floor(min / 60) + "h " + (min % 60) + "m ago";
+  }
+
+  setInterval(function() {
+    document.querySelectorAll(".story-card").forEach(function(card) {
+      var ts = parseFloat(card.getAttribute("data-ts"));
+      var badge = card.querySelector(".t-age");
+      if (ts && badge) badge.textContent = (badge.getAttribute("data-breaking") === "1" ? "BREAKING • " : "") + formatAge(ts);
+    });
+  }, 1000);
+
+  function renderSummaryInsideDrawer(card, drawer, btn, s) {
+    if (s.hd_image) card.querySelector(".t-img").src = s.hd_image;
+    drawer.textContent = "";
+
+    var topDiv = document.createElement("div");
+    topDiv.className = "drawer-top";
+    var lbl = document.createElement("span");
+    lbl.style.color = "#facc15";
+    lbl.style.fontWeight = "800";
+    lbl.textContent = "AI SHORT NEWS";
+    var speakBtn = document.createElement("button");
+    speakBtn.type = "button";
+    speakBtn.className = "btn-speak";
+    speakBtn.innerHTML = "&#128266; Listen";
+    speakBtn.onclick = function(e) {
+      e.stopPropagation();
+      if (window.speechSynthesis.speaking) { window.speechSynthesis.cancel(); speakBtn.innerHTML = "&#128266; Listen"; return; }
+      var utter = new SpeechSynthesisUtterance(s.points.join(". "));
+      utter.onend = function() { speakBtn.innerHTML = "&#128266; Listen"; };
+      speakBtn.innerHTML = "&#9209; Stop";
+      window.speechSynthesis.speak(utter);
+    };
+    topDiv.appendChild(lbl);
+    topDiv.appendChild(speakBtn);
+
+    var ul = document.createElement("ul");
+    ul.className = "bullets";
+    s.points.forEach(function(p) {
+      var li = document.createElement("li");
+      li.textContent = p;
+      ul.appendChild(li);
+    });
+
+    var footDiv = document.createElement("div");
+    footDiv.className = "drawer-foot";
+    var pubSpan = document.createElement("span");
+    pubSpan.textContent = "Published: " + s.published_at;
+    var refA = document.createElement("a");
+    refA.className = "ref-link";
+    refA.href = s.url;
+    refA.target = "_blank";
+    refA.rel = "noopener noreferrer";
+    refA.textContent = "Full Article Reference ->";
+    footDiv.appendChild(pubSpan);
+    footDiv.appendChild(refA);
+
+    var insightDiv = document.createElement("div");
+    insightDiv.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;font-size:0.74rem;";
+    if (s.tone) {
+      var tBadge = document.createElement("span");
+      tBadge.style.cssText = "background:#1e293b;color:#38bdf8;padding:3px 9px;border-radius:50px;font-weight:700;";
+      tBadge.textContent = "Tone: " + s.tone;
+      insightDiv.appendChild(tBadge);
+    }
+    if (s.time_saved) {
+      var sBadge = document.createElement("span");
+      sBadge.style.cssText = "background:#1e293b;color:#86efac;padding:3px 9px;border-radius:50px;font-weight:700;";
+      sBadge.textContent = s.time_saved;
+      insightDiv.appendChild(sBadge);
+    }
+    if (s.entities && s.entities.length > 0) {
+      var eBadge = document.createElement("span");
+      eBadge.style.cssText = "background:#1e293b;color:#fde047;padding:3px 9px;border-radius:50px;font-weight:600;";
+      eBadge.textContent = "Key Entities: " + s.entities.join(", ");
+      insightDiv.appendChild(eBadge);
+    }
+    drawer.appendChild(topDiv);
+    drawer.appendChild(insightDiv);
+    drawer.appendChild(ul);
+    drawer.appendChild(footDiv);
+    btn.textContent = "Hide AI Short News";
+  }
+
+  function toggleBrief(item, card, drawer, btn) {
+    if (drawer.classList.contains("open")) {
+      if (window.speechSynthesis.speaking) window.speechSynthesis.cancel();
+      drawer.classList.remove("open");
+      btn.textContent = "Read AI Short News";
+      return;
+    }
+    drawer.classList.add("open");
+    if (item.cachedSummary) { renderSummaryInsideDrawer(card, drawer, btn, item.cachedSummary); return; }
+    btn.textContent = "Generating AI Short News...";
+    drawer.textContent = "Generating AI Short News...";
+    fetch("/api/summarize-headline", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: item.id }) })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data.status === "ok") { item.cachedSummary = data.summary; renderSummaryInsideDrawer(card, drawer, btn, data.summary); }
+        else { drawer.textContent = "Unable to generate summary."; btn.textContent = "Try Again"; }
+      })
+      .catch(function() { drawer.textContent = "Network error."; btn.textContent = "Try Again"; });
+  }
+
+  function buildStoryCard(item) {
+    var clone = cardTpl.content.cloneNode(true);
+    var card = clone.querySelector(".story-card");
+    var isSaved = Boolean(getSavedMap()[item.id]);
+    var isBreaking = Boolean(item.is_breaking);
+    card.setAttribute("data-ts", item.published_ts);
+
+    var imgEl = card.querySelector(".t-img");
+    var fallbackSeed = Math.abs(item.title.split("").reduce(function(a, b) { return ((a << 5) - a) + b.charCodeAt(0); }, 0)) % 1000;
+    var uniqueFallback = "https://picsum" + String.fromCharCode(46) + "photos/seed/" + fallbackSeed + "/900/500";
+    imgEl.onerror = function() {
+      this.onerror = null;
+      this.src = uniqueFallback;
+    };
+    if (item.image_url && item.image_url.indexOf("loremflickr") === -1) {
+      imgEl.src = "/api/img-proxy?url=" + encodeURIComponent(item.image_url);
+    } else {
+      imgEl.src = uniqueFallback;
+    }
+    var badge = card.querySelector(".t-age");
+    badge.setAttribute("data-breaking", isBreaking ? "1" : "0");
+    if (isBreaking) { badge.style.background = "#dc2626"; badge.style.borderColor = "#fca5a5"; }
+    badge.textContent = (isBreaking ? "BREAKING • " : "") + formatAge(item.published_ts);
+
+    card.querySelector(".t-title").textContent = item.title;
+    card.querySelector(".t-time").textContent = "Published: " + item.published_at;
+
+    var drawer = card.querySelector(".t-drawer");
+    var btn = card.querySelector(".t-btn");
+    var bmBtn = card.querySelector(".t-bm");
+    if (isSaved) { bmBtn.classList.add("saved"); bmBtn.innerHTML = "&#128278; Saved"; }
+
+    drawer.onclick = function(e) { e.stopPropagation(); };
+    bmBtn.onclick = function(e) {
+      e.stopPropagation();
+      var map = getSavedMap();
+      if (map[item.id]) { delete map[item.id]; bmBtn.classList.remove("saved"); bmBtn.innerHTML = "&#128278; Save"; if (currentCategory === "saved") card.remove(); }
+      else { map[item.id] = item; bmBtn.classList.add("saved"); bmBtn.innerHTML = "&#128278; Saved"; }
+      setSavedMap(map);
+    };
+    card.onclick = function() { toggleBrief(item, card, drawer, btn); };
+    return card;
+  }
+
+  function loadHeadlines(cat) {
+    searchEl.value = "";
+    if (cat === "saved") {
+      feedEl.textContent = "";
+      var items = Object.values(getSavedMap());
+      if (items.length === 0) { feedEl.textContent = "No saved briefs yet."; return; }
+      items.forEach(function(item) { feedEl.appendChild(buildStoryCard(item)); });
+      return;
+    }
+    feedEl.textContent = "Loading " + cat.toUpperCase() + " headlines...";
+    fetch("/api/headlines?category=" + encodeURIComponent(cat) + "&_t=" + Date.now())
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        feedEl.textContent = "";
+        var list = data.headlines || new Array();
+        if (list.length === 0) { feedEl.textContent = "No live headlines right now. Try another category."; return; }
+        list.forEach(function(item) { feedEl.appendChild(buildStoryCard(item)); });
+      })
+      .catch(function() { feedEl.textContent = "Failed to load headlines."; });
+  }
+
+  function syncNewHeadlinesSilently() {
+    if (currentCategory === "saved" || searchEl.value.trim() !== "") return;
+    fetch("/api/headlines?category=" + encodeURIComponent(currentCategory) + "&_t=" + Date.now())
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        var list = (data.headlines || new Array()).slice().reverse();
+        var existingTitles = new Set(Array.from(document.querySelectorAll(".t-title")).map(function(el) { return el.textContent.trim(); }));
+        list.forEach(function(item) { if (!existingTitles.has(item.title.trim())) feedEl.insertBefore(buildStoryCard(item), feedEl.firstChild); });
+      })
+      .catch(function() {});
+  }
+
+  function selectCategory(cat) {
+    currentCategory = cat;
+    var officialLabels = { top: "Top Stories", local: "Telangana", technology: "Science & Tech", business: "Business & Markets", sports: "Sports", movies: "Entertainment", saved: "Saved" }; activeCatText.textContent = officialLabels[cat] || cat;
+    document.querySelectorAll(".cat-option").forEach(function(b) { b.classList.toggle("active", b.getAttribute("data-cat") === cat); });
+    loadHeadlines(cat);
+  }
+
+  window.addEventListener("scroll", function() { var h = document.documentElement; var pct = (h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight)) * 100; document.getElementById("read-progress").style.width = pct + "%"; });
+  function refreshCategoryAvailability() {
+    var officialLabels = { top: "Top Stories", local: "Telangana", technology: "Science & Tech", business: "Business & Markets", sports: "Sports", movies: "Entertainment" };
+    document.querySelectorAll(".cat-option").forEach(function(btn) {
+      var cat = btn.getAttribute("data-cat");
+      if (!cat || cat === "saved") return;
+      fetch("/api/headlines?category=" + encodeURIComponent(cat) + "&_t=" + Date.now())
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          var count = (data.headlines || new Array()).length;
+          var baseName = officialLabels[cat] || cat;
+          if (count === 0) {
+            btn.classList.add("disabled-cat");
+            btn.textContent = baseName + " (Syncing...)";
+          } else {
+            btn.classList.remove("disabled-cat");
+            btn.textContent = baseName + " (" + count + ")";
+          }
+        })
+        .catch(function() {});
+    });
+  }
+
+  refreshCategoryAvailability();
+  setInterval(refreshCategoryAvailability, 10000);
+  updateSavedCounter();
+  loadHeadlines(currentCategory);
+  var liveSource = null;
+  function connectLivePushStream(cat) {
+    if (liveSource) { liveSource.close(); liveSource = null; }
+    if (cat === "saved") return;
+    liveSource = new EventSource("/api/stream?category=" + encodeURIComponent(cat));
+    liveSource.onmessage = function(evt) {
+      if (searchEl.value.trim() !== "") return;
+      try {
+        var incoming = JSON.parse(evt.data).slice().reverse();
+        var existingTitles = new Set(Array.from(document.querySelectorAll(".t-title")).map(function(el) { return el.textContent.trim(); }));
+        incoming.forEach(function(item) {
+          if (!existingTitles.has(item.title.trim())) {
+            feedEl.insertBefore(buildStoryCard(item), feedEl.firstChild);
+          }
+        });
+      } catch (e) {}
+    };
+  }
+
+  var origSelectCat = selectCategory;
+  selectCategory = function(cat) {
+    origSelectCat(cat);
+    connectLivePushStream(cat);
+  };
+
+  connectLivePushStream(currentCategory);
+  setInterval(syncNewHeadlinesSilently, 8000);
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+

@@ -1,0 +1,13 @@
+﻿flask
+gunicorn
+requests
+feedparser
+pandas
+beautifulsoup4
+scikit-learn
+transformers
+torch
+spacy
+trafilatura
+googlenewsdecoder
+https://github.com
